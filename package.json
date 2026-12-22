@@ -37,5 +37,8 @@
   "dependencies": {
     "@fancyapps/ui": "^6.1.15",
     "swiper": "^14.2.0"
+  },
+  "overrides": {
+    "css-what": "^8.1.0"
   }
 }

@@ -93,5 +93,5 @@ app/
 
 ## Требования
 
-- Node.js 18+
+- Node.js 20.19+
 - npm (или pnpm/yarn)
