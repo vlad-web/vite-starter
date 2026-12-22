@@ -35,8 +35,7 @@
     "vite-plugin-image-optimizer": "^2.0.3"
   },
   "dependencies": {
-    "@fancyapps/fancybox": "^3.5.7",
-    "jquery": "^4.0.0",
+    "@fancyapps/ui": "^6.1.15",
     "swiper": "^14.2.0"
   }
 }

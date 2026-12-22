@@ -30,7 +30,7 @@ npm run dev
 - **HTML-partials** — `<include src="partials/header.html"></include>` через `posthtml-include`
 - **SVG-спрайт** — кладёте иконки в `app/images/icons/`, спрайт собирается сам через `svgo`
 - **Оптимизация картинок** при сборке — `vite-plugin-image-optimizer`
-- **jQuery + Swiper + Fancybox** — через npm, без CDN и ручных `<script>`
+- **Swiper + Fancybox** — через npm, загружаются только на страницах со слайдером (`data-js-slider`) или галереей (`data-fancybox`)
 - **ESLint + Prettier + Stylelint** — настроены и прогнаны
 - **Алиасы путей** — `@js`, `@scss`, `@images`, `@fonts`
 
@@ -41,6 +41,7 @@ app/
   index.html
   partials/       — переиспользуемые куски разметки (header, footer)
   js/             — app.js, точка входа
+    modules/      — модалки, слайдеры, галерея
   sass/
     main.sass
     _reset.sass   — нейтрализация браузерных дефолтов

@@ -1,47 +1,37 @@
 <!-- Modal -->
-<dialog class="modal" data-popup="popup-request">
+<dialog class="modal" data-popup="popup-request" aria-labelledby="popup-request-title">
 
-	<div class="modal-body">
+	<div class="modal__body">
 
-		<button type="button" class="modal-close" data-js-modal-close aria-label="Закрыть модальное окно"></button>
+		<button type="button" class="modal__close" data-js-modal-close aria-label="Закрыть модальное окно"></button>
 
-		<div class="modal-form">
+		<div class="modal__head">
 
-			<div class="modal-head">
-
-				<div class="modal-title">Request a quote</div>
-
-				<div class="modal-descr">Please fill out the form or send an email: <a href="mailto:sales@j4b.org">sales@j4b.org</a></div>
-
-			</div>
-
-
+			<h2 class="modal__title" id="popup-request-title">Оставить заявку</h2>
 
 		</div>
+
+		<!-- TODO: форма -->
 
 	</div>
 
 </dialog>
 
-<dialog class="modal" data-popup="popup-thank">
+<dialog class="modal" data-popup="popup-thank" aria-labelledby="popup-thank-title">
 
-	<div class="modal-body">
+	<div class="modal__body">
 
-		<button type="button" class="modal-close" data-js-modal-close aria-label="Закрыть модальное окно"></button>
+		<button type="button" class="modal__close" data-js-modal-close aria-label="Закрыть модальное окно"></button>
 
-		<div class="modal-thank">
+		<div class="modal__head">
 
-			<div class="modal-head">
+			<h2 class="modal__title" id="popup-thank-title">Спасибо!</h2>
 
-				<div class="modal-title">Thank You!</div>
-
-				<div class="modal-descr">Your request has been successfully submitted.</div>
-
-			</div>
-
-			<button type="button" data-js-modal-close class="button button--blue">Ok</button>
+			<p class="modal__descr">Ваша заявка отправлена.</p>
 
 		</div>
+
+		<button type="button" class="button button--blue" data-js-modal-close>Хорошо</button>
 
 	</div>
 
