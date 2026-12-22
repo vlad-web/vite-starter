@@ -40,31 +40,42 @@ function htmlIncludes() {
   }
 }
 
+function buildSprite() {
+  const files = fg.sync('*.svg', { cwd: iconsDir, absolute: true }).sort()
+  if (!files.length) return ''
+
+  const symbols = files.map((file) => {
+    const name = basename(file, extname(file))
+    const raw = readFileSync(file, 'utf-8')
+    const { data } = optimize(raw, {
+      plugins: ['preset-default', { name: 'prefixIds', params: { prefix: name } }],
+    })
+    const viewBox = data.match(/viewBox="([^"]+)"/)?.[1]
+    const inner = data.replace(/<svg[^>]*>/, '').replace('</svg>', '')
+    return `<symbol id="icon-${name}"${viewBox ? ` viewBox="${viewBox}"` : ''}>${inner}</symbol>`
+  })
+
+  // not display:none — browsers skip gradients and masks inside it
+  return `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>${symbols.join('')}</defs></svg>`
+}
+
 // Bakes app/images/icons/*.svg into one inline <symbol> sprite,
-// use in markup as <svg class="icon"><use href="#icon-name"></use></svg>
+// use in markup as <svg class="icon"><use href="#icon-name"></use></svg>.
+// The build also saves it as dist/sprite.svg for the WordPress theme.
 function svgSprite() {
   return {
     name: 'svg-sprite',
     transformIndexHtml(html) {
-      const files = fg.sync('*.svg', { cwd: iconsDir, absolute: true })
-      if (!files.length) return html
-
-      const symbols = files.map((file) => {
-        const name = basename(file, extname(file))
-        const raw = readFileSync(file, 'utf-8')
-        const { data } = optimize(raw, {
-          plugins: [
-            'preset-default',
-            { name: 'prefixIds', params: { prefix: name } },
-          ],
-        })
-        const viewBox = data.match(/viewBox="([^"]+)"/)?.[1]
-        const inner = data.replace(/<svg[^>]*>/, '').replace('</svg>', '')
-        return `<symbol id="icon-${name}"${viewBox ? ` viewBox="${viewBox}"` : ''}>${inner}</symbol>`
-      })
-
-      const sprite = `<svg xmlns="http://www.w3.org/2000/svg" style="display:none"><defs>${symbols.join('')}</defs></svg>`
-      return html.replace('<body>', `<body>\n${sprite}`)
+      const sprite = buildSprite()
+      return sprite ? html.replace('<body>', `<body>\n${sprite}`) : html
+    },
+    generateBundle: {
+      // after ViteImageOptimizer, the sprite is already optimized
+      order: 'post',
+      handler() {
+        const sprite = buildSprite()
+        if (sprite) this.emitFile({ type: 'asset', fileName: 'sprite.svg', source: sprite })
+      },
     },
   }
 }
@@ -73,34 +84,42 @@ function svgSprite() {
 // (HTML/CSS/JS) — no fallback, output ships webp only
 function webpImages() {
   const rasterExt = /\.(jpe?g|png)$/i
+  const textExt = /\.(html|css|json)$/i
   return {
     name: 'webp-images',
     apply: 'build',
     enforce: 'post',
-    async generateBundle(_, bundle) {
-      const renames = new Map()
+    generateBundle: {
+      // after Vite has written manifest.json, so its image names are updated too
+      order: 'post',
+      async handler(_, bundle) {
+        const renames = new Map()
 
-      for (const [fileName, chunk] of Object.entries(bundle)) {
-        if (chunk.type !== 'asset' || !rasterExt.test(fileName)) continue
+        for (const [fileName, chunk] of Object.entries(bundle)) {
+          if (chunk.type !== 'asset' || !rasterExt.test(fileName)) continue
 
-        const source = Buffer.isBuffer(chunk.source) ? chunk.source : Buffer.from(chunk.source)
-        const webpBuffer = await sharp(source).rotate().webp({ quality: 82 }).toBuffer()
-        const newFileName = fileName.replace(rasterExt, '.webp')
+          const source = Buffer.isBuffer(chunk.source) ? chunk.source : Buffer.from(chunk.source)
+          const webpBuffer = await sharp(source).rotate().webp({ quality: 82 }).toBuffer()
+          const newFileName = fileName.replace(rasterExt, '.webp')
 
-        renames.set(fileName, newFileName)
-        delete bundle[fileName]
-        this.emitFile({ type: 'asset', fileName: newFileName, source: webpBuffer })
-      }
-
-      if (!renames.size) return
-
-      for (const chunk of Object.values(bundle)) {
-        if (chunk.type === 'asset' && typeof chunk.source === 'string') {
-          for (const [oldName, newName] of renames) chunk.source = chunk.source.split(oldName).join(newName)
-        } else if (chunk.type === 'chunk') {
-          for (const [oldName, newName] of renames) chunk.code = chunk.code.split(oldName).join(newName)
+          // file name only: CSS links to "./name.png", HTML to "./assets/name.png"
+          renames.set(basename(fileName), basename(newFileName))
+          delete bundle[fileName]
+          this.emitFile({ type: 'asset', fileName: newFileName, source: webpBuffer })
         }
-      }
+
+        if (!renames.size) return
+
+        const rewrite = (text) => {
+          for (const [oldName, newName] of renames) text = text.split(oldName).join(newName)
+          return text
+        }
+
+        for (const chunk of Object.values(bundle)) {
+          if (chunk.type === 'chunk') chunk.code = rewrite(chunk.code)
+          else if (textExt.test(chunk.fileName)) chunk.source = rewrite(chunk.source.toString())
+        }
+      },
     },
   }
 }
@@ -123,8 +142,11 @@ export default defineConfig({
   build: {
     outDir: fileURLToPath(new URL('./dist', import.meta.url)),
     emptyOutDir: true,
+    // dist/manifest.json: source file -> built file, read by the WordPress theme
+    manifest: 'manifest.json',
     rollupOptions: {
-      input: htmlInputs(),
+      // js/app.js is a separate entry so it has a stable key in the manifest
+      input: { ...htmlInputs(), app: fileURLToPath(new URL('./app/js/app.js', import.meta.url)) },
     },
   },
   resolve: {

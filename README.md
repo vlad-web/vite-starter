@@ -74,6 +74,13 @@ app/
 <svg class="icon"><use href="#icon-arrow"></use></svg>
 ```
 
+## Подключение к WordPress
+
+При сборке в `dist/` появляются два файла для темы:
+
+- `manifest.json` — какие CSS и JS сейчас актуальны, точка входа `js/app.js`
+- `sprite.svg` — все иконки из `app/images/icons/`, вставляется в начало `<body>`
+
 ## Брейкпоинты в SASS
 
 ```sass
